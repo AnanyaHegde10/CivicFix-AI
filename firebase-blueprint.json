@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Citizen account metadata. Role is strictly locked to 'citizen' on client registration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["citizen"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "OfficerRecord": {
+      "title": "OfficerRecord",
+      "description": "Authorized municipal officer profile managed exclusively by platform administrators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Sanitation & Solid Waste",
+            "Roads & Civil Works",
+            "Water Supply & Sewerage",
+            "Stormwater & Drainage",
+            "Street Lighting & Power",
+            "Municipal Engineering"
+          ]
+        },
+        "badgeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "department", "badgeId", "active", "createdAt"]
+    },
+    "PublicComplaint": {
+      "title": "PublicComplaint",
+      "description": "Public-safe civic complaint record visible on the Public Transparency Dashboard. Contains zero citizen PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "trackingCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Garbage & Sanitation",
+            "Road & Pothole",
+            "Water Leakage",
+            "Drainage & Flooding",
+            "Streetlight & Electrical",
+            "Public Infrastructure"
+          ]
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Sanitation & Solid Waste",
+            "Roads & Civil Works",
+            "Water Supply & Sewerage",
+            "Stormwater & Drainage",
+            "Street Lighting & Power",
+            "Municipal Engineering"
+          ]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Progress", "Resolved"]
+        },
+        "ward": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "locationLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "resolutionImageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "assignedOfficerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aiConfidence": {
+          "type": "number"
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aiDetectedIssues": {
+          "type": "array"
+        },
+        "citizenId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "trackingCode",
+        "title",
+        "description",
+        "category",
+        "department",
+        "urgency",
+        "status",
+        "ward",
+        "locationLabel",
+        "lat",
+        "lng",
+        "imageUrl",
+        "aiConfidence",
+        "aiSummary",
+        "aiDetectedIssues",
+        "citizenId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintPrivateReporter": {
+      "title": "ComplaintPrivateReporter",
+      "description": "Isolated PII sub-document holding the citizen reporter's private contact details.",
+      "type": "object",
+      "properties": {
+        "citizenId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "reporterEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "contactNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["citizenId", "reporterName", "reporterEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Citizen profile records isolated per user."
+    },
+    "/officers/{userId}": {
+      "schema": { "$ref": "#/entities/OfficerRecord" },
+      "description": "Authorized municipal officers managed exclusively by admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/OfficerRecord" },
+      "description": "Authorized platform administrators."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/PublicComplaint" },
+      "description": "Publicly readable civic complaints without citizen PII."
+    },
+    "/complaints/{complaintId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ComplaintPrivateReporter" },
+      "description": "Private reporter PII accessible only to the complaint owner or authorized officers/admins."
+    }
+  }
+}

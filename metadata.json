@@ -1,0 +1,6 @@
+{
+  "name": "CivicFix AI",
+  "description": "Smart public problem reporting, Gemini AI visual triage, public transparency analytics, and municipal resolution platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,285 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ananyahegade@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOfficerOrAdmin() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/officers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/officers/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Garbage & Sanitation',
+        'Road & Pothole',
+        'Water Leakage',
+        'Drainage & Flooding',
+        'Streetlight & Electrical',
+        'Public Infrastructure'
+      ];
+    }
+
+    function isValidDepartment(dept) {
+      return dept in [
+        'Sanitation & Solid Waste',
+        'Roads & Civil Works',
+        'Water Supply & Sewerage',
+        'Stormwater & Drainage',
+        'Street Lighting & Power',
+        'Municipal Engineering'
+      ];
+    }
+
+    function isValidUrgency(urg) {
+      return urg in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidStatus(st) {
+      return st in ['Pending', 'In Progress', 'Resolved'];
+    }
+
+    // 3. Entity Validation Blueprints (Never call existing() or diff() here)
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'citizen'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOfficer(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'department', 'badgeId', 'active', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'department', 'badgeId', 'active', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && isValidDepartment(data.department)
+        && data.badgeId is string && data.badgeId.size() >= 2 && data.badgeId.size() <= 32 && data.badgeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.active is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidComplaint(data, complaintId) {
+      return data.keys().hasAll([
+          'id', 'trackingCode', 'title', 'description', 'category', 'department',
+          'urgency', 'status', 'ward', 'locationLabel', 'lat', 'lng', 'imageUrl',
+          'aiConfidence', 'aiSummary', 'aiDetectedIssues', 'citizenId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'trackingCode', 'title', 'description', 'category', 'department',
+          'urgency', 'status', 'ward', 'locationLabel', 'lat', 'lng', 'imageUrl',
+          'resolutionImageUrl', 'resolutionNote', 'assignedOfficerName',
+          'aiConfidence', 'aiSummary', 'aiDetectedIssues', 'citizenId', 'createdAt', 'updatedAt', 'resolvedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == complaintId
+        && data.trackingCode is string && data.trackingCode.size() >= 4 && data.trackingCode.size() <= 32 && data.trackingCode.matches('^[A-Z0-9\\-]+$')
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 140
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1200
+        && isValidCategory(data.category)
+        && isValidDepartment(data.department)
+        && isValidUrgency(data.urgency)
+        && isValidStatus(data.status)
+        && data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 80
+        && data.locationLabel is string && data.locationLabel.size() >= 3 && data.locationLabel.size() <= 160
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 300
+        && (!('resolutionImageUrl' in data) || (data.resolutionImageUrl is string && data.resolutionImageUrl.size() <= 300))
+        && (!('resolutionNote' in data) || (data.resolutionNote is string && data.resolutionNote.size() <= 600))
+        && (!('assignedOfficerName' in data) || (data.assignedOfficerName is string && data.assignedOfficerName.size() <= 80))
+        && data.aiConfidence is number && data.aiConfidence >= 0 && data.aiConfidence <= 100
+        && data.aiSummary is string && data.aiSummary.size() <= 400
+        && data.aiDetectedIssues is list && data.aiDetectedIssues.size() <= 8
+        && (data.aiDetectedIssues.size() == 0 || (data.aiDetectedIssues[0] is string && data.aiDetectedIssues[0].size() <= 80))
+        && isValidId(data.citizenId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('resolvedAt' in data) || data.resolvedAt is timestamp);
+    }
+
+    function isValidPrivateReporter(data) {
+      return data.keys().hasAll(['citizenId', 'reporterName', 'reporterEmail', 'createdAt'])
+        && data.keys().hasOnly(['citizenId', 'reporterName', 'reporterEmail', 'contactNote', 'createdAt'])
+        && isValidId(data.citizenId)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100
+        && data.reporterEmail is string && data.reporterEmail.size() >= 3 && data.reporterEmail.size() <= 160
+        && (!('contactNote' in data) || (data.contactNote is string && data.contactNote.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Connection check endpoint (no PII)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // 5. Citizen Users Collection (Strict PII Isolation & Anti-Privilege-Escalation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit != null && request.query.limit <= 100;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && isOwner(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 6. Officers Registry (Admin-managed only; citizens can never self-create)
+    match /officers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit != null && request.query.limit <= 100;
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidOfficer(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidOfficer(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 7. Admins Registry (Admin-managed only)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit != null && request.query.limit <= 100;
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidOfficer(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidOfficer(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 8. Public Civic Complaints (Zero PII; Public Transparency Read, Role-Gated Write)
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId);
+      allow list: if resource.data.status in ['Pending', 'In Progress', 'Resolved']
+        && request.query.limit != null
+        && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming(), complaintId)
+        && incoming().citizenId == request.auth.uid
+        && incoming().status == 'Pending'
+        && !('resolutionImageUrl' in incoming())
+        && !('resolutionNote' in incoming())
+        && !('assignedOfficerName' in incoming())
+        && !('resolvedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isOfficerOrAdmin() ||
+          existsAfter(/databases/$(database)/documents/complaints/$(complaintId)/private/reporter)
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming(), complaintId)
+        && incoming().id == existing().id
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().citizenId == existing().citizenId
+        && incoming().imageUrl == existing().imageUrl
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOfficerOrAdmin()
+            && existing().status != 'Resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'department', 'urgency', 'status', 'assignedOfficerName',
+              'resolutionImageUrl', 'resolutionNote', 'resolvedAt', 'updatedAt'
+            ])
+            && (
+              incoming().status != 'Resolved' ||
+              ('resolvedAt' in incoming() && incoming().resolvedAt == request.time)
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(complaintId);
+
+      // 9. Private Reporter PII Subcollection (Strict Owner or Officer/Admin Isolation)
+      match /private/{docId} {
+        allow get: if isSignedIn()
+          && isValidId(complaintId)
+          && docId == 'reporter'
+          && (existing().citizenId == request.auth.uid || isOfficerOrAdmin());
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(complaintId)
+          && docId == 'reporter'
+          && isValidPrivateReporter(incoming())
+          && incoming().citizenId == request.auth.uid
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.citizenId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(complaintId) && docId == 'reporter';
+      }
+    }
+  }
+}
