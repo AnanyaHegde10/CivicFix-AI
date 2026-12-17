@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock, ShieldCheck, UserCheck, X } from 'lucide-react';
 import type { UserSession } from '../types/civic';
 
@@ -22,6 +22,15 @@ export function AuthModal({
 }: AuthModalProps) {
   const [roleTab, setRoleTab] = useState<'citizen' | 'officer'>('citizen');
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -30,8 +39,11 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-lg max-w-md w-full overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
           <h2 id="auth-modal-title" className="text-lg font-semibold text-[#0B1F3A]">
             Access CivicFix AI

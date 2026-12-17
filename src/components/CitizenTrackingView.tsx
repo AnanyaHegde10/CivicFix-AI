@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Eye, PlusCircle, Search } from 'lucide-react';
+import { CheckCircle2, Eye, PlusCircle, Search } from 'lucide-react';
 import type { ComplaintRecord, UserSession } from '../types/civic';
-import { CivicPhoto, StatusIndicator, UrgencyIndicator, formatRelativeTime } from './StatusIndicator';
+import {
+  CivicPhoto,
+  StatusIndicator,
+  UrgencyIndicator,
+  formatRelativeTime,
+  formatReportedDate,
+} from './StatusIndicator';
 
 interface CitizenTrackingViewProps {
   session: UserSession | null;
@@ -37,7 +43,7 @@ export function CitizenTrackingView({
 
   if (!session) {
     return (
-      <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4">
+      <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-8 text-center space-y-4">
         <h1 className="text-xl font-bold text-[#0B1F3A]">Track Your Submitted Complaints</h1>
         <p className="text-sm text-slate-600 leading-relaxed">
           Sign in with your Citizen account (or preview Citizen Demo mode) to track real-time repair
@@ -58,10 +64,10 @@ export function CitizenTrackingView({
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#0B1F3A]">My Reported Complaints</h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1 tabular-nums">
             Signed in as {session.displayName} · Tracking {myComplaints.length}{' '}
             {myComplaints.length === 1 ? 'submission' : 'submissions'}
           </p>
@@ -78,9 +84,10 @@ export function CitizenTrackingView({
 
       {lastSubmittedCode && (
         <div
-          className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
+          className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-2.5"
           role="status"
         >
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
           <p className="text-sm text-emerald-950">
             Complaint <strong className="font-mono">{lastSubmittedCode}</strong> has been logged and
             routed for municipal dispatch.
@@ -125,7 +132,7 @@ export function CitizenTrackingView({
           {myComplaints.map((item) => (
             <article
               key={item.id}
-              className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row gap-5 items-start"
+              className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 flex flex-col sm:flex-row gap-5 items-start"
             >
               <CivicPhoto
                 src={item.imageUrl}
@@ -148,12 +155,13 @@ export function CitizenTrackingView({
                 </div>
 
                 <h2 className="text-base font-semibold text-slate-900">{item.title}</h2>
-                <p className="text-xs text-slate-500">
-                  {item.locationLabel} · {item.ward} · Submitted {formatRelativeTime(item.createdAtMs)}
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {item.locationLabel} · {item.ward} · Submitted {formatReportedDate(item.createdAtMs)} (
+                  {formatRelativeTime(item.createdAtMs)})
                 </p>
 
                 {/* Progress Pipeline */}
-                <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
                   <div className="p-2 rounded-md bg-teal-50 text-teal-900 font-medium">
                     1. Reported
                   </div>

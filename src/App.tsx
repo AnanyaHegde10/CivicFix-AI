@@ -161,13 +161,13 @@ function CivicFixApp() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
         {!authReady ? (
-          <div className="space-y-4 animate-pulse" aria-busy="true">
-            <div className="h-44 bg-slate-200 rounded-xl" />
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="h-24 bg-slate-200 rounded-xl" />
-              <div className="h-24 bg-slate-200 rounded-xl" />
-              <div className="h-24 bg-slate-200 rounded-xl" />
-              <div className="h-24 bg-slate-200 rounded-xl" />
+          <div className="space-y-8 animate-pulse" aria-busy="true">
+            <div className="h-64 bg-slate-200 rounded-xl" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="h-32 bg-slate-200 rounded-xl" />
+              <div className="h-32 bg-slate-200 rounded-xl" />
+              <div className="h-32 bg-slate-200 rounded-xl" />
+              <div className="h-32 bg-slate-200 rounded-xl" />
             </div>
           </div>
         ) : (
@@ -176,7 +176,7 @@ function CivicFixApp() {
               <PublicTransparencyView
                 complaints={complaints}
                 loading={loadingComplaints}
-                onStartReport={() => setActiveTab('report')}
+                onStartReport={() => navigateToTab('report')}
                 onInspectComplaint={(c) => setInspectedComplaint(c)}
               />
             )}
@@ -201,7 +201,7 @@ function CivicFixApp() {
                   setAuthError(null);
                   setAuthModalOpen(true);
                 }}
-                onStartReport={() => setActiveTab('report')}
+                onStartReport={() => navigateToTab('report')}
                 onInspectComplaint={(c) => setInspectedComplaint(c)}
               />
             )}

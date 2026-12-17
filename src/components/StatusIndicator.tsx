@@ -111,3 +111,11 @@ export function formatRelativeTime(timestampMs: number): string {
   const days = Math.floor(hrs / 24);
   return `${days}d ago`;
 }
+
+export function formatReportedDate(timestampMs: number): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(timestampMs));
+}

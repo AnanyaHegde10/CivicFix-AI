@@ -246,7 +246,7 @@ export function CitizenReportView({
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#0B1F3A]">Report a Public Problem</h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -301,7 +301,7 @@ export function CitizenReportView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Step 1: Photo Upload & Gemini AI Analysis */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 space-y-4">
             <h2 className="text-base font-semibold text-[#0B1F3A]">1. Photo Evidence & AI Triage</h2>
 
             <div>
@@ -437,7 +437,7 @@ export function CitizenReportView({
         {/* Step 2: Citizen Review & Submission Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+          className="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 space-y-5"
         >
           <div className="border-b border-slate-100 pb-3">
             <h2 className="text-base font-semibold text-[#0B1F3A]">

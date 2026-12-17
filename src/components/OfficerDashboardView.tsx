@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Database,
@@ -30,7 +30,13 @@ import {
   type UserSession,
 } from '../types/civic';
 import { computeDashboardMetrics, filterComplaints } from '../utils/civicLogic';
-import { CivicPhoto, StatusIndicator, UrgencyIndicator, formatRelativeTime } from './StatusIndicator';
+import {
+  CivicPhoto,
+  StatusIndicator,
+  UrgencyIndicator,
+  formatRelativeTime,
+  formatReportedDate,
+} from './StatusIndicator';
 
 const SAMPLE_PROOF_URL = '/src/assets/images/civic_road_repaired_1797439496131.jpg';
 
@@ -83,6 +89,15 @@ export function OfficerDashboardView({
   const filtered = useMemo(() => filterComplaints(complaints, filters), [complaints, filters]);
 
   const isAuthorized = session?.role === 'officer' || session?.role === 'admin';
+
+  useEffect(() => {
+    if (!editing) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditing(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editing]);
 
   const openManageDrawer = (item: ComplaintRecord) => {
     setEditing(item);
@@ -201,7 +216,7 @@ export function OfficerDashboardView({
 
   if (!isAuthorized) {
     return (
-      <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-xl p-8 space-y-5">
+      <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-8 space-y-5">
         <div className="flex items-start gap-3.5">
           <Lock className="w-6 h-6 text-[#0B1F3A] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-2">
@@ -240,7 +255,7 @@ export function OfficerDashboardView({
   return (
     <div className="space-y-6">
       {/* Officer Header */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-teal-700">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
@@ -380,26 +395,26 @@ export function OfficerDashboardView({
 
       {/* Operational KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Critical Open</p>
+        <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4">
+          <p className="text-xs font-medium text-slate-500">Critical Open</p>
           <p className="text-2xl font-bold text-rose-700 font-mono tabular-nums mt-1">
             {metrics.criticalOpen}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Pending Triage</p>
+        <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4">
+          <p className="text-xs font-medium text-slate-500">Awaiting Action</p>
           <p className="text-2xl font-bold text-amber-700 font-mono tabular-nums mt-1">
             {metrics.pending}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">In Progress</p>
+        <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4">
+          <p className="text-xs font-medium text-slate-500">Work in Progress</p>
           <p className="text-2xl font-bold text-sky-700 font-mono tabular-nums mt-1">
             {metrics.inProgress}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Resolved Cases</p>
+        <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4">
+          <p className="text-xs font-medium text-slate-500">Successfully Resolved</p>
           <p className="text-2xl font-bold text-emerald-700 font-mono tabular-nums mt-1">
             {metrics.resolved}
           </p>
@@ -407,7 +422,7 @@ export function OfficerDashboardView({
       </div>
 
       {/* Multi-Filter Queue Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative">
             <Search
@@ -494,9 +509,9 @@ export function OfficerDashboardView({
         </div>
       </div>
 
-      {/* High-Density Operations Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* High-Density Operations Table (Desktop) + Compact Queue Cards (Mobile) */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
@@ -522,8 +537,8 @@ export function OfficerDashboardView({
                       <span className="font-mono font-semibold text-[#0B1F3A] tabular-nums block">
                         {item.trackingCode}
                       </span>
-                      <span className="text-[11px] text-slate-500">
-                        {formatRelativeTime(item.createdAtMs)}
+                      <span className="text-[11px] text-slate-500 tabular-nums">
+                        {formatReportedDate(item.createdAtMs)} · {formatRelativeTime(item.createdAtMs)}
                       </span>
                     </td>
                     <td className="py-3 px-4 align-top max-w-xs">
@@ -562,6 +577,44 @@ export function OfficerDashboardView({
             </tbody>
           </table>
         </div>
+
+        <div className="md:hidden divide-y divide-slate-100">
+          {filtered.length === 0 ? (
+            <p className="py-10 px-4 text-center text-xs text-slate-500">
+              No complaints match the selected officer filters.
+            </p>
+          ) : (
+            filtered.map((item) => (
+              <div key={item.id} className="p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-[#0B1F3A] tabular-nums">
+                    {item.trackingCode}
+                  </span>
+                  <StatusIndicator status={item.status} />
+                </div>
+                <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                <p className="text-xs text-slate-600">
+                  {item.locationLabel} · {item.ward}
+                </p>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2 text-xs">
+                    <UrgencyIndicator urgency={item.urgency} />
+                    <span aria-hidden="true" className="text-slate-300">·</span>
+                    <span className="text-slate-500 truncate max-w-[160px]">{item.department}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openManageDrawer(item)}
+                    aria-label={`Manage ticket ${item.trackingCode}`}
+                    className="px-3 py-1.5 text-xs font-semibold text-[#0B1F3A] bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       {/* Manage Ticket Modal */}
@@ -571,10 +624,13 @@ export function OfficerDashboardView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="manage-ticket-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditing(null);
+          }}
         >
           <form
             onSubmit={handleSaveUpdate}
-            className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+            className="bg-white border border-slate-200 rounded-xl shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
           >
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4 z-10">
               <div>

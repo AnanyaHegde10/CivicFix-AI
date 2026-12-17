@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Eye, Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Eye, Minus, Plus, RotateCcw } from 'lucide-react';
 import { MUNICIPAL_WARDS } from '../data/demoSeed';
 import type { ComplaintRecord } from '../types/civic';
 import { geoToMapPercent } from '../utils/civicLogic';
-import { StatusIndicator, UrgencyIndicator } from './StatusIndicator';
+import { StatusIndicator, UrgencyIndicator, formatReportedDate } from './StatusIndicator';
 
 interface InteractiveCityMapProps {
   complaints: ComplaintRecord[];
@@ -34,30 +34,46 @@ export function InteractiveCityMap({
   }, [complaints]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <div className="bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-semibold text-[#0B1F3A]">
-            Interactive Municipal Issue Map
-          </h3>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-semibold text-[#0B1F3A]">Live City Issue Map</h2>
+            {selectedWard !== 'All' && (
+              <button
+                type="button"
+                onClick={() => onSelectWard('All')}
+                className="text-xs font-medium text-teal-700 hover:text-teal-900 underline whitespace-nowrap"
+              >
+                Showing {selectedWard} · Reset
+              </button>
+            )}
+          </div>
           <p className="text-xs text-slate-600 mt-0.5">
-            Click a ward zone to filter or select any pin to inspect live triage status
+            Select a municipal ward polygon to filter or click any marker to inspect case status
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex items-center gap-4 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" aria-hidden="true" />
               Pending
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block" aria-hidden="true" />
               In Progress
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="w-2.5 h-2.5 rotate-45 bg-emerald-600 inline-block" aria-hidden="true" />
               Resolved
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="w-3 h-3 rounded-full border border-dashed border-rose-600 inline-block"
+                aria-hidden="true"
+              />
+              Critical
             </span>
           </div>
 
@@ -270,26 +286,28 @@ export function InteractiveCityMap({
               </div>
 
               <div>
-                <h4 className="text-sm font-semibold text-slate-900 leading-snug">
+                <h3 className="text-sm font-semibold text-[#0B1F3A] leading-snug">
                   {selectedComplaint.title}
-                </h4>
+                </h3>
                 <p className="text-xs text-slate-600 mt-1.5">
                   {selectedComplaint.locationLabel} · {selectedComplaint.ward}
                 </p>
               </div>
 
-              <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-500">Category</span>
-                  <span className="font-medium text-slate-800">{selectedComplaint.category}</span>
-                </div>
+              <div className="border-t border-slate-100 pt-3 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">Department</span>
-                  <span className="font-medium text-slate-800">{selectedComplaint.department}</span>
+                  <span className="font-medium text-slate-800 text-right">{selectedComplaint.department}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">Priority</span>
                   <UrgencyIndicator urgency={selectedComplaint.urgency} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Reported</span>
+                  <span className="font-medium text-slate-800 tabular-nums">
+                    {formatReportedDate(selectedComplaint.createdAtMs)}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">AI Triage Confidence</span>
@@ -299,7 +317,7 @@ export function InteractiveCityMap({
                 </div>
               </div>
 
-              <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 line-clamp-3">
                 {selectedComplaint.aiSummary}
               </p>
             </div>
@@ -315,7 +333,7 @@ export function InteractiveCityMap({
                 <button
                   type="button"
                   onClick={() => onSelectWard('All')}
-                  className="text-xs font-medium text-slate-600 hover:text-slate-900 underline"
+                  className="text-xs font-medium text-slate-600 hover:text-slate-900 underline whitespace-nowrap"
                 >
                   Clear ward filter
                 </button>
@@ -323,10 +341,10 @@ export function InteractiveCityMap({
               <button
                 type="button"
                 onClick={() => onInspectComplaint(selectedComplaint)}
-                className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0B1F3A] rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap"
+                className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0B1F3A] rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
               >
                 <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                Inspect Case
+                View Details
               </button>
             </div>
           )}
